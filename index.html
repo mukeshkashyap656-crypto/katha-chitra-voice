@@ -193,13 +193,13 @@ function killMic(){clearTimeout(hushT);if(on&&rec){rec.onresult=null;rec.onend=n
 if(!SR){st("Is browser mein mic nahi chalta. Chrome use karo, ya keyboard ka mic dabao.")}
 $("mic").onclick=()=>{
   if(!SR){$("txt").focus();return}
-  if(on){userStop=true;rec.stop();return}
+  if(on){userStop=true;try{rec.stop()}catch(x){}return}
   userStop=false;rec=new SR();rec.lang="hi-IN";rec.interimResults=true;rec.continuous=true;
   base=$("txt").value?($("txt").value.trim()+" "):"";
   let heard=false,broke=false;
   rec.onresult=e=>{let s="";for(let i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;$("txt").value=base+s;heard=!!s.trim();
-    // bolna rukne ke 2 second baad apne aap band karke bhej do
-    clearTimeout(hushT);if($("autosend").checked){const r=rec;hushT=setTimeout(()=>{try{r.stop()}catch(x){}},2000)}};
+    // bolna rukne ke 3.5 second baad apne aap band karke bhej do
+    clearTimeout(hushT);if($("autosend").checked){const r=rec;hushT=setTimeout(()=>{try{r.stop()}catch(x){}},3500)}};
   rec.onstart=()=>{on=true;$("mic").classList.add("on");st("Sun raha hoon… bolo. Rokne ko phir dabao")};
   rec.onend=async()=>{clearTimeout(hushT);on=false;$("mic").classList.remove("on");
     const t=$("txt").value.trim();
@@ -208,7 +208,7 @@ $("mic").onclick=()=>{
     if(window.kcVoice&&!(await window.kcVoice.okToSend(t))){st("Nahi bheja. Likha hua box mein hai");return}
     if($("txt").value.trim()===t)$("send").click()};
   rec.onerror=e=>{broke=true;const m={"not-allowed":"Mic ki ijazat do (Chrome ke upar 🔒 → Permissions → Microphone → Allow)","service-not-allowed":"Is browser mein mic ki ijazat nahi. Chrome mein kholo.","no-speech":"Kuch sunai nahi diya. Phir dabao aur thoda paas se bolo.","audio-capture":"Phone ka mic nahi mil raha. Dusra app mic use kar raha ho to band karo.","network":"Mic ko internet chahiye (Chrome awaaz Google ko bhejta hai). Internet check karo."};st(m[e.error]||("Mic error: "+e.error+". Chaho to keyboard ka mic dabake text box mein bolo."))};
-  rec.start();
+  try{rec.start()}catch(x){on=false;$("mic").classList.remove("on");st("Mic abhi shuru nahi hua. Ek second ruk ke phir dabao")}
 };
 
 // ---- chat (ek hi issue = ek chat) ----
@@ -331,14 +331,15 @@ function fixBox(issue,bhag){
   fm.onclick=()=>{
     const SRX=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SRX){ta.focus();m.textContent="Is browser mein mic nahi, keyboard ka mic dabao";return}
-    if(on){rec.stop();return}
+    if(on){try{rec.stop()}catch(x){}return}
     const base=ta.value?ta.value.trim()+" ":"";
     rec=new SRX();rec.lang="hi-IN";rec.interimResults=true;rec.continuous=true;
     rec.onresult=ev=>{let t="";for(let i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;ta.value=base+t};
     rec.onstart=()=>{on=true;fm.innerHTML="<i>⏹</i><span>Roko</span>";fm.classList.add("rec")};
     rec.onend=()=>{on=false;fm.innerHTML="<i>🎤</i><span>Bolo</span>";fm.classList.remove("rec")};
-    rec.onerror=ev=>{m.textContent="Mic error: "+ev.error};
-    rec.start();
+    rec.onerror=ev=>{const mm={"not-allowed":"Mic ki ijazat do (Chrome ke upar 🔒 → Permissions → Microphone → Allow)","service-not-allowed":"Is browser mein mic ki ijazat nahi. Chrome mein kholo.","no-speech":"Kuch sunai nahi diya. Phir dabao aur thoda paas se bolo.","audio-capture":"Phone ka mic nahi mil raha. Dusra app mic use kar raha ho to band karo.","network":"Mic ko internet chahiye. Internet check karo.","aborted":""};m.textContent=ev.error in mm?mm[ev.error]:("Mic error: "+ev.error+". Keyboard ka mic bhi chalega")};
+    let fh=null;const fr=rec;const f0=rec.onresult;rec.onresult=ev=>{f0(ev);clearTimeout(fh);fh=setTimeout(()=>{try{fr.stop()}catch(x){}},4000)};
+    try{rec.start()}catch(x){on=false;m.textContent="Mic abhi shuru nahi hua. Ek second ruk ke phir dabao"}
   };
   w.querySelector(".fs").onclick=async ev=>{const fsb=ev.currentTarget;
     const t=ta.value.trim();if(!t){m.textContent="Pehle bolo ya likho";return}
